@@ -39,14 +39,24 @@
     <main class="game-main">
       <aside class="roster" id="roster">
         <div class="roster-head">
-          <h2>Squad</h2>
+          <h2>Regulars</h2>
           <span id="squad-count">0 players</span>
         </div>
         <form class="add-form" id="add-form" autocomplete="off">
-          <input class="input" id="player-name" maxlength="30" placeholder="Add a player…" aria-label="Player name">
+          <input class="input" id="player-name" maxlength="30" placeholder="Add a regular…" aria-label="Regular's name">
           <button class="btn btn-primary" type="submit">Add</button>
         </form>
         <div class="bench" id="bench" data-zone="bench"></div>
+
+        <div class="roster-head guests-head">
+          <h2>Guests</h2>
+          <span id="guest-count">One-offs for this game</span>
+        </div>
+        <form class="add-form" id="guest-form" autocomplete="off">
+          <input class="input" id="guest-name" maxlength="30" placeholder="Add a guest…" aria-label="Guest's name">
+          <button class="btn btn-ghost" type="submit">Add</button>
+        </form>
+        <div class="bench guest-bench" id="guest-bench" data-zone="bench"></div>
         <p class="hint">Drag players onto the top or bottom half of the pitch. Drag them back here to bench them.</p>
         <div class="roster-foot">
           <button class="btn btn-ghost btn-sm" id="auto-pick" type="button">Auto-pick</button>
@@ -99,7 +109,7 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <div class="modal-icon">↺</div>
       <h3 id="confirm-title">Reset the teams?</h3>
-      <p>Every player comes off the pitch and goes back to the squad list. Nobody gets deleted.</p>
+      <p>Every player comes off the pitch and goes back to the Regulars or Guests list. Nobody gets deleted.</p>
       <div class="modal-actions">
         <button class="btn btn-ghost" type="button" id="confirm-cancel">Cancel</button>
         <button class="btn btn-danger" type="button" id="confirm-ok">Reset teams</button>

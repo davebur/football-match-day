@@ -133,9 +133,12 @@ def cmd_show(args) -> None:
     print(f"  last change:  {g['last_change']} UTC")
     print(f"  locked:       {'yes' if g['locked'] else 'no'}")
     full = conn.execute("SELECT home_name, away_name FROM games WHERE id = ?", (g["id"],)).fetchone()
-    players = conn.execute("SELECT name, team FROM players WHERE game_id = ? ORDER BY id", (g["id"],)).fetchall()
+    has_guest = any(r["name"] == "guest" for r in conn.execute("PRAGMA table_info(players)"))
+    guest_col = "guest" if has_guest else "0 AS guest"
+    players = conn.execute(f"SELECT name, team, {guest_col} FROM players WHERE game_id = ? ORDER BY id",
+                           (g["id"],)).fetchall()
     for team, label in (("home", full["home_name"]), ("away", full["away_name"]), (None, "Not picked")):
-        names = [p["name"] for p in players if p["team"] == team]
+        names = [p["name"] + (" (guest)" if p["guest"] else "") for p in players if p["team"] == team]
         print(f"  {label} ({len(names)}): {', '.join(names) or '-'}")
 
 

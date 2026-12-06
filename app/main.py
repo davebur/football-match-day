@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS players (
     team        TEXT CHECK (team IN ('home', 'away')),
     x           REAL,
     y           REAL,
+    guest       INTEGER NOT NULL DEFAULT 0,  -- one-off player for this game, not a regular
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_players_game ON players(game_id);
@@ -68,11 +69,13 @@ def db():
 
 
 # Columns added after the first release; added to existing databases on start-up.
+# Keyed by (table, column).
 MIGRATIONS = {
-    "home_color": "ALTER TABLE games ADD COLUMN home_color TEXT",
-    "away_color": "ALTER TABLE games ADD COLUMN away_color TEXT",
-    "updated_at": "ALTER TABLE games ADD COLUMN updated_at TEXT",
-    "locked": "ALTER TABLE games ADD COLUMN locked INTEGER NOT NULL DEFAULT 0",
+    ("games", "home_color"): "ALTER TABLE games ADD COLUMN home_color TEXT",
+    ("games", "away_color"): "ALTER TABLE games ADD COLUMN away_color TEXT",
+    ("games", "updated_at"): "ALTER TABLE games ADD COLUMN updated_at TEXT",
+    ("games", "locked"): "ALTER TABLE games ADD COLUMN locked INTEGER NOT NULL DEFAULT 0",
+    ("players", "guest"): "ALTER TABLE players ADD COLUMN guest INTEGER NOT NULL DEFAULT 0",
 }
 
 
@@ -80,9 +83,13 @@ def init_db() -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with db() as conn:
         conn.executescript(SCHEMA)
-        existing = {r["name"] for r in conn.execute("PRAGMA table_info(games)")}
-        for column, sql in MIGRATIONS.items():
-            if column not in existing:
+        existing = {
+            (table, r["name"])
+            for table in ("games", "players")
+            for r in conn.execute(f"PRAGMA table_info({table})")
+        }
+        for key, sql in MIGRATIONS.items():
+            if key not in existing:
                 conn.execute(sql)
 
 
@@ -113,6 +120,7 @@ class GameUpdate(BaseModel):
 
 class PlayerCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=30)
+    guest: bool = False  # one-off player rather than a regular
 
 
 class PlayerMove(BaseModel):
@@ -155,9 +163,9 @@ def _game_payload(conn: sqlite3.Connection, game_id: str) -> dict:
     game.pop("updated_at", None)
     game["locked"] = bool(game.get("locked"))
     players = [
-        dict(r)
+        {**dict(r), "guest": bool(r["guest"])}
         for r in conn.execute(
-            "SELECT id, name, team, x, y FROM players WHERE game_id = ? ORDER BY id",
+            "SELECT id, name, team, x, y, guest FROM players WHERE game_id = ? ORDER BY id",
             (game_id,),
         )
     ]
@@ -228,7 +236,8 @@ def add_player(game_id: str, body: PlayerCreate):
         raise HTTPException(422, "Name is required")
     with db() as conn:
         _editable_or_423(conn, game_id)
-        conn.execute("INSERT INTO players (game_id, name) VALUES (?, ?)", (game_id, name))
+        conn.execute("INSERT INTO players (game_id, name, guest) VALUES (?, ?, ?)",
+                     (game_id, name, int(body.guest)))
         _touch(conn, game_id)
         return _game_payload(conn, game_id)
 
