@@ -8,9 +8,11 @@ Features: editable team names and kit colours, auto-pick, reset, "Lock it in" to
 
 ## Run it
 
-Needs Python 3.10+.
+Needs Python 3.10+ and git.
 
 ```bash
+git clone https://github.com/davebur/football-match-day.git
+cd football-match-day
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -24,9 +26,11 @@ Open http://localhost:8000 (add `--host 0.0.0.0` to reach it from other devices)
 `deploy/` sets the app up on an Ubuntu/Debian server behind nginx, with systemd keeping uvicorn running and HTTPS on 443 (port 80 only answers Let's Encrypt challenges and redirects). Settings such as the domain, port and paths are in `deploy/config.env`; edit it first.
 
 1. Point DNS for your domain (default `football.snark.ie`) at the server.
-2. Copy this repository to the server and install. This installs nginx and python3-venv, creates a `football` system user, puts the app in `/opt/football-ui` with its own virtualenv, keeps the database in `/var/lib/football-ui`, and starts the `football-ui` service on `127.0.0.1:8010`:
+2. Clone the repository on the server and install. This installs nginx and python3-venv, creates a `football` system user, puts the app in `/opt/football-ui` with its own virtualenv, keeps the database in `/var/lib/football-ui`, and starts the `football-ui` service on `127.0.0.1:8010`:
 
    ```bash
+   git clone https://github.com/davebur/football-match-day.git
+   cd football-match-day
    sudo ./deploy/install.sh
    ```
 
@@ -39,7 +43,7 @@ Open http://localhost:8000 (add `--host 0.0.0.0` to reach it from other devices)
 
    By default it adds the domain to the existing certificate covering `snark.ie`; use `--separate` for a certificate of its own, or `--cert-name NAME` to pick one.
 
-To update, pull the new code and run `sudo ./deploy/install.sh` again; the database is kept. On the server, `sudo matchday list | show | delete | prune` manages games, and `journalctl -u football-ui -f` shows the logs. More detail in [deploy/README.md](deploy/README.md).
+To update, run `git pull` in that folder and `sudo ./deploy/install.sh` again; the database is kept. On the server, `sudo matchday list | show | delete | prune` manages games, and `journalctl -u football-ui -f` shows the logs. More detail in [deploy/README.md](deploy/README.md).
 
 ## Layout
 

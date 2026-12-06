@@ -9,9 +9,11 @@ once `football.snark.ie` has been added to it. Port 80 is used for just two thin
 challenges (needed to issue and renew the certificate) and redirecting `http://` to `https://`.
 
 1. Point DNS for `football.snark.ie` at the server.
-2. Copy this folder to the server and install:
+2. Clone the repository on the server and install:
 
    ```bash
+   git clone https://github.com/davebur/football-match-day.git
+   cd football-match-day
    sudo ./deploy/install.sh
    ```
 
