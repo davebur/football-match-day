@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Matchday</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+</head>
+<body>
+  <div class="game-shell">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-ball"><svg viewBox="0 0 24 24" fill="none" stroke="#0b1a05" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z" fill="#0b1a05"/><path d="M12 7V2M16 10l5-1.5M14.5 14.5l3 4M9.5 14.5l-3 4M8 10L3 8.5"/></svg></span>
+        <span>Match<em>day</em></span>
+      </a>
+      <div class="meta">
+        <strong id="game-title">Loading…</strong>
+        <label class="venue-edit" title="Click to change the location">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <input id="game-venue" maxlength="80" placeholder="Add a location" aria-label="Location">
+        </label>
+      </div>
+      <div class="actions">
+        <button class="btn btn-lock btn-sm" id="lock" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path class="shackle" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span>Lock it in</span>
+        </button>
+        <button class="btn btn-ghost btn-sm" id="copy-teams" type="button" title="Copy the pitch with the teams as an image">Copy teams</button>
+        <button class="btn btn-ghost btn-sm" id="copy-link" type="button">Copy link</button>
+      </div>
+    </header>
+
+    <main class="game-main">
+      <aside class="roster" id="roster">
+        <div class="roster-head">
+          <h2>Squad</h2>
+          <span id="squad-count">0 players</span>
+        </div>
+        <form class="add-form" id="add-form" autocomplete="off">
+          <input class="input" id="player-name" maxlength="30" placeholder="Add a player…" aria-label="Player name">
+          <button class="btn btn-primary" type="submit">Add</button>
+        </form>
+        <div class="bench" id="bench" data-zone="bench"></div>
+        <p class="hint">Drag players onto the top or bottom half of the pitch. Drag them back here to bench them.</p>
+        <div class="roster-foot">
+          <button class="btn btn-ghost btn-sm" id="auto-pick" type="button">Auto-pick</button>
+          <button class="btn btn-ghost btn-sm" id="reset" type="button">Reset</button>
+        </div>
+      </aside>
+
+      <section class="pitch-col">
+        <div class="team-bar home">
+          <button class="swatch" type="button" data-team="home" title="Change team colour" aria-label="Change top team colour" aria-haspopup="true"></button>
+          <input class="team-name" id="home-name" maxlength="24" aria-label="Top team name">
+        </div>
+
+        <div class="pitch" id="pitch">
+          <svg class="lines" viewBox="0 0 68 100" preserveAspectRatio="none" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="0.4">
+            <rect x="2" y="2" width="64" height="96" rx="0.6"/>
+            <line x1="2" y1="50" x2="66" y2="50"/>
+            <ellipse cx="34" cy="50" rx="8" ry="8"/>
+            <circle cx="34" cy="50" r="0.7" fill="rgba(255,255,255,0.75)"/>
+            <!-- top box -->
+            <rect x="18" y="2" width="32" height="14"/>
+            <rect x="26" y="2" width="16" height="5"/>
+            <circle cx="34" cy="12" r="0.6" fill="rgba(255,255,255,0.75)"/>
+            <path d="M28 16 A7 7 0 0 0 40 16"/>
+            <rect x="29" y="0.4" width="10" height="1.6" fill="rgba(255,255,255,0.25)"/>
+            <!-- bottom box -->
+            <rect x="18" y="84" width="32" height="14"/>
+            <rect x="26" y="93" width="16" height="5"/>
+            <circle cx="34" cy="88" r="0.6" fill="rgba(255,255,255,0.75)"/>
+            <path d="M28 84 A7 7 0 0 1 40 84"/>
+            <rect x="29" y="98" width="10" height="1.6" fill="rgba(255,255,255,0.25)"/>
+            <!-- corners -->
+            <path d="M2 4 A2 2 0 0 0 4 2 M64 2 A2 2 0 0 0 66 4 M2 96 A2 2 0 0 1 4 98 M64 98 A2 2 0 0 1 66 96"/>
+          </svg>
+          <div class="half home" data-zone="home"><span class="half-label" id="home-label"></span></div>
+          <div class="half away" data-zone="away"><span class="half-label" id="away-label"></span></div>
+          <div id="tokens"></div>
+          <div class="lock-badge" aria-hidden="true">Locked in</div>
+        </div>
+
+        <div class="team-bar away">
+          <button class="swatch" type="button" data-team="away" title="Change team colour" aria-label="Change bottom team colour" aria-haspopup="true"></button>
+          <input class="team-name" id="away-name" maxlength="24" aria-label="Bottom team name">
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="confirm-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="modal-icon">↺</div>
+      <h3 id="confirm-title">Reset the teams?</h3>
+      <p>Every player comes off the pitch and goes back to the squad list. Nobody gets deleted.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" id="confirm-cancel">Cancel</button>
+        <button class="btn btn-danger" type="button" id="confirm-ok">Reset teams</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="color-pop" id="color-pop" role="dialog" aria-label="Team colour" hidden>
+    <div class="color-pop-title">Team colour</div>
+    <div class="color-grid" id="color-grid"></div>
+    <div class="color-pop-foot">
+      <label class="custom-color" title="Pick any colour">
+        <input type="color" id="color-custom" aria-label="Custom colour">
+        <span>Custom…</span>
+      </label>
+      <button type="button" class="link-btn" id="color-reset">Default</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/game.js"></script>
+</body>
+</html>
