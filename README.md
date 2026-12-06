@@ -1,6 +1,6 @@
 # Matchday
 
-A small web app for organising weekly small-sided football (5, 6 or 7-a-side, or uneven sides when the numbers are odd). Create a game, share its link, add the squad on the left, and drag players onto the top or bottom half of the pitch to make the two teams.
+A small web app for organising weekly small-sided football (5, 6 or 7-a-side, or uneven sides when the numbers are odd). Create a game, share its link, add your regulars (and any one-off guests) on the left, and drag players onto the top or bottom half of the pitch to make the two teams.
 
 ![Game page](docs/game.png)
 

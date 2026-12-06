@@ -6,7 +6,9 @@
     title: document.getElementById("game-title"),
     venue: document.getElementById("game-venue"),
     bench: document.getElementById("bench"),
+    guestBench: document.getElementById("guest-bench"),
     squadCount: document.getElementById("squad-count"),
+    guestCount: document.getElementById("guest-count"),
     tokens: document.getElementById("tokens"),
     pitch: document.getElementById("pitch"),
     homeName: document.getElementById("home-name"),
@@ -105,34 +107,25 @@
     applyColors();
     renderLock();
 
-    // Bench
-    const benched = game.players.filter((p) => !p.team);
-    els.squadCount.textContent = `${game.players.length} player${game.players.length === 1 ? "" : "s"} · ${benched.length} unpicked`;
-    els.bench.innerHTML = "";
-    if (!benched.length) {
-      const empty = document.createElement("div");
-      empty.className = "bench-empty";
-      empty.textContent = game.players.length ? "Everyone's been picked 👏" : "No players yet. Add the squad above.";
-      els.bench.appendChild(empty);
-    }
-    for (const p of benched) {
-      const chip = document.createElement("div");
-      chip.className = "chip";
-      chip.dataset.id = p.id;
-      chip.innerHTML = `<span class="avatar"></span><span class="name"></span>
-        <button class="remove" type="button" aria-label="Remove player" title="Remove player">✕</button>`;
-      chip.querySelector(".avatar").textContent = initials(p.name);
-      chip.querySelector(".name").textContent = p.name;
-      chip.querySelector(".remove").addEventListener("click", () => removePlayer(p));
-      chip.addEventListener("pointerdown", (e) => startDrag(e, p, chip));
-      els.bench.appendChild(chip);
-    }
+    // Benches: regulars and guests (one-offs for this game) each have their own list.
+    const regulars = game.players.filter((p) => !p.guest);
+    const guests = game.players.filter((p) => p.guest);
+    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const unpicked = (list) => list.filter((p) => !p.team).length;
+    els.squadCount.textContent = `${plural(regulars.length, "player")} · ${unpicked(regulars)} unpicked`;
+    els.guestCount.textContent = guests.length
+      ? `${plural(guests.length, "guest")} · ${unpicked(guests)} unpicked`
+      : "One-offs for this game";
+    renderBench(els.bench, regulars,
+      regulars.length ? "Everyone's been picked 👏" : "No regulars yet. Add them above.");
+    renderBench(els.guestBench, guests,
+      guests.length ? "All guests picked 👏" : "Anyone just playing this week goes here.");
 
     // Pitch tokens
     els.tokens.innerHTML = "";
     for (const p of game.players.filter((p) => p.team)) {
       const t = document.createElement("div");
-      t.className = `token ${p.team}`;
+      t.className = `token ${p.team}${p.guest ? " guest" : ""}`;
       t.dataset.id = p.id;
       const top = (p.team === "home" ? 0 : 50) + (p.y ?? 0.5) * 50;
       t.style.left = `${(p.x ?? 0.5) * 100}%`;
@@ -140,10 +133,35 @@
       t.innerHTML = `<span class="disc"></span><span class="label"></span>`;
       t.querySelector(".disc").textContent = initials(p.name);
       t.querySelector(".label").textContent = p.name;
-      t.title = `${p.name} · double-click to bench`;
+      if (p.guest) t.insertAdjacentHTML("beforeend", '<span class="guest-tag" aria-hidden="true">G</span>');
+      t.title = `${p.name}${p.guest ? " (guest)" : ""} · double-click to bench`;
       t.addEventListener("pointerdown", (e) => startDrag(e, p, t));
       t.addEventListener("dblclick", () => { if (!isLocked()) movePlayer(p, null); });
       els.tokens.appendChild(t);
+    }
+  }
+
+  function renderBench(bench, players, emptyText) {
+    const benched = players.filter((p) => !p.team);
+    bench.innerHTML = "";
+    if (!benched.length) {
+      const empty = document.createElement("div");
+      empty.className = "bench-empty";
+      empty.textContent = emptyText;
+      bench.appendChild(empty);
+    }
+    for (const p of benched) {
+      const chip = document.createElement("div");
+      chip.className = "chip" + (p.guest ? " guest" : "");
+      chip.dataset.id = p.id;
+      chip.innerHTML = `<span class="avatar"></span><span class="name"></span>
+        ${p.guest ? '<span class="guest-pill">Guest</span>' : ""}
+        <button class="remove" type="button" aria-label="Remove player" title="Remove player">✕</button>`;
+      chip.querySelector(".avatar").textContent = initials(p.name);
+      chip.querySelector(".name").textContent = p.name;
+      chip.querySelector(".remove").addEventListener("click", () => removePlayer(p));
+      chip.addEventListener("pointerdown", (e) => startDrag(e, p, chip));
+      bench.appendChild(chip);
     }
   }
 
@@ -161,8 +179,8 @@
     lockBtn.title = locked ? "Allow changes again" : "Stop accidental changes while people look at the teams";
     lockBtn.disabled = !locked && !game.players.some((p) => p.team);
     for (const id of ["home-name", "away-name", "game-venue"]) document.getElementById(id).readOnly = locked;
-    for (const id of ["player-name", "auto-pick", "reset"]) document.getElementById(id).disabled = locked;
-    document.querySelector("#add-form button").disabled = locked;
+    for (const id of ["player-name", "guest-name", "auto-pick", "reset"]) document.getElementById(id).disabled = locked;
+    for (const btn of document.querySelectorAll(".add-form button")) btn.disabled = locked;
     if (locked) closePop();
   }
 
@@ -314,8 +332,11 @@
     let ghost = null;
     let lastZone = null;
 
+    // Dropping anywhere on the roster sends the player back to their own list.
+    const homeBench = player.guest ? els.guestBench : els.bench;
     const clearHighlights = () => {
       els.bench.classList.remove("drop-target");
+      els.guestBench.classList.remove("drop-target");
       for (const h of Object.values(els.halves)) h.classList.remove("drop-target");
     };
 
@@ -324,7 +345,7 @@
         if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 5) return;
         dragging = true;
         ghost = document.createElement("div");
-        ghost.className = "drag-ghost" + (player.team ? " " + player.team : "");
+        ghost.className = "drag-ghost" + (player.team ? " " + player.team : "") + (player.guest ? " guest" : "");
         ghost.innerHTML = `<span class="disc"></span><span class="label"></span>`;
         ghost.querySelector(".disc").textContent = initials(player.name);
         ghost.querySelector(".label").textContent = player.name;
@@ -338,9 +359,9 @@
       const zone = hit && hit.zone;
       if (zone !== lastZone) {
         clearHighlights();
-        if (zone === "bench") els.bench.classList.add("drop-target");
+        if (zone === "bench") homeBench.classList.add("drop-target");
         else if (zone) els.halves[zone].classList.add("drop-target");
-        ghost.className = "drag-ghost" + (zone && zone !== "bench" ? " " + zone : "");
+        ghost.className = "drag-ghost" + (zone && zone !== "bench" ? " " + zone : "") + (player.guest ? " guest" : "");
         lastZone = zone;
       }
     };
@@ -372,15 +393,17 @@
   }
 
   // ------------------------------------------------------------ wiring
-  document.getElementById("add-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const input = document.getElementById("player-name");
-    const name = input.value.trim();
-    if (!name) return;
-    input.value = "";
-    request("POST", "/players", { name }).catch(() => {});
-    input.focus();
-  });
+  for (const [formId, inputId, guest] of [["add-form", "player-name", false], ["guest-form", "guest-name", true]]) {
+    document.getElementById(formId).addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById(inputId);
+      const name = input.value.trim();
+      if (!name) return;
+      input.value = "";
+      request("POST", "/players", { name, guest }).catch(() => {});
+      input.focus();
+    });
+  }
 
   for (const [input, field] of [[els.homeName, "home_name"], [els.awayName, "away_name"]]) {
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") input.blur(); });
@@ -403,7 +426,7 @@
 
   document.getElementById("auto-pick").addEventListener("click", autoPick);
 
-  // Reset: custom confirmation dialog, then every player goes back to the squad.
+  // Reset: custom confirmation dialog, then every player goes back to their list.
   const openModal = () => { els.modal.hidden = false; document.getElementById("confirm-cancel").focus(); };
   const closeModal = () => { els.modal.hidden = true; };
   document.getElementById("reset").addEventListener("click", () => {
@@ -505,6 +528,14 @@
       ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 4; ctx.stroke();
       ctx.fillStyle = inkFor(c); ctx.font = `800 28px ${DISPLAY}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(initials(p.name), cx, cy + 1);
+      if (p.guest) {
+        // Small "G" badge on the disc, matching the on-screen guest marker.
+        const bx = cx + R * 0.72, by = cy - R * 0.72, br = 13;
+        ctx.fillStyle = "#c6ff3d"; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#07130d"; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = "#0b1a05"; ctx.font = `800 17px ${DISPLAY}`;
+        ctx.fillText("G", bx, by + 1);
+      }
       ctx.font = `700 17px ${BODY}`;
       const label = fit(p.name, 150), lw = ctx.measureText(label).width + 22;
       ctx.fillStyle = "rgba(5,15,10,0.8)"; roundRect(cx - lw / 2, cy + R + 6, lw, 28, 14); ctx.fill();
