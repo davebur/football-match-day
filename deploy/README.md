@@ -42,8 +42,8 @@ challenges (needed to issue and renew the certificate) and redirecting `http://`
 Copy the new version over the old folder and re-run the installer:
 
 ```bash
-cd ~/tmp && unzip -o football-ui.zip     # or wherever you keep it
-sudo ./football-ui/deploy/install.sh
+cd football-match-day && git pull
+sudo ./deploy/install.sh
 ```
 
 It copies the new code to `/opt/football-ui`, updates dependencies and restarts the service. The

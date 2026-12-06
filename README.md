@@ -19,9 +19,27 @@ uvicorn app.main:app --reload
 
 Open http://localhost:8000 (add `--host 0.0.0.0` to reach it from other devices). Games are stored in `matchday.db` (SQLite) in the project folder; set `MATCHDAY_DB=/path/to/file.db` to put it elsewhere. API docs are at http://localhost:8000/docs.
 
-## Deploy
+## Deploy to a server
 
-`deploy/` installs the app on an Ubuntu/Debian server behind nginx with systemd and HTTPS, plus a `matchday` command for listing and pruning games. See [deploy/README.md](deploy/README.md).
+`deploy/` sets the app up on an Ubuntu/Debian server behind nginx, with systemd keeping uvicorn running and HTTPS on 443 (port 80 only answers Let's Encrypt challenges and redirects). Settings such as the domain, port and paths are in `deploy/config.env`; edit it first.
+
+1. Point DNS for your domain (default `football.snark.ie`) at the server.
+2. Copy this repository to the server and install. This installs nginx and python3-venv, creates a `football` system user, puts the app in `/opt/football-ui` with its own virtualenv, keeps the database in `/var/lib/football-ui`, and starts the `football-ui` service on `127.0.0.1:8010`:
+
+   ```bash
+   sudo ./deploy/install.sh
+   ```
+
+3. Get the certificate and switch on HTTPS (certbot must already be installed):
+
+   ```bash
+   sudo ./deploy/setup-ssl.sh --dry-run   # optional test against Let's Encrypt staging
+   sudo ./deploy/setup-ssl.sh
+   ```
+
+   By default it adds the domain to the existing certificate covering `snark.ie`; use `--separate` for a certificate of its own, or `--cert-name NAME` to pick one.
+
+To update, pull the new code and run `sudo ./deploy/install.sh` again; the database is kept. On the server, `sudo matchday list | show | delete | prune` manages games, and `journalctl -u football-ui -f` shows the logs. More detail in [deploy/README.md](deploy/README.md).
 
 ## Layout
 
